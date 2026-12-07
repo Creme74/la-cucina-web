@@ -21,7 +21,7 @@ import { RecipeEditor, CategoryEditor } from './editor.js';
 import { ShoppingBuilder, ShoppingList, newShoppingItems, shareText } from './shopping.js';
 import { printRecipe, printShopping } from './print.js';
 
-const VERSION = '1.1';
+const VERSION = '1.1.1';
 
 // ---------- Barre latérale ----------
 
@@ -292,6 +292,9 @@ function PasteTextSheet({ onRead, onCancel }) {
 function SettingsSheet({ recipeCount, lastBackup, persisted, onBackup, onImport, onClose }) {
   const standalone = isStandalone();
   const apple = isAppleTouch();
+  const ua = navigator.userAgent;
+  const browser = /Firefox\//.test(ua) ? 'firefox'
+    : /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua) ? 'safari' : 'chromium';
   return html`<${Sheet} title="Sauvegarde et réglages" onClose=${onClose} closeOnBackdrop=${true}
     footer=${html`<button class="btn primary" onClick=${onClose}>Fermer</button>`}>
     <div class="form-section">Sauvegarder le recueil</div>
@@ -316,7 +319,14 @@ function SettingsSheet({ recipeCount, lastBackup, persisted, onBackup, onImport,
               <li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut).</li>
               <li>Choisissez <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</li></ol>
             <p class="small-note">Attention : l'app de l'écran d'accueil et Safari ont chacun leur propre recueil. Ajoutez vos recettes dans l'app.</p>`
-        : html`<p style="margin:0 0 6px;line-height:1.5"><b>Sur PC</b> (Chrome ou Edge) : cliquez sur l'icône d'installation
+        : browser === 'firefox' ? html`<p style="margin:0 0 6px;line-height:1.5"><b>Firefox</b> ne sait pas (encore) installer
+            une app web sur ordinateur : elle reste dans un onglet. Ajoutez-la à vos favoris pour la retrouver.
+            Pour l'avoir dans sa propre fenêtre, ouvrez-la plutôt dans <b>Chrome</b> ou <b>Edge</b>, ou <b>Safari</b> sur Mac.</p>
+            <p class="small-note">Chaque navigateur garde son propre recueil : choisissez-en un pour vos recettes.</p>`
+        : browser === 'safari' ? html`<p style="margin:0 0 6px;line-height:1.5"><b>Sur Mac avec Safari</b> : menu <b>Fichier ▸ Ajouter au Dock…</b>
+            Elle s'ouvrira dans sa propre fenêtre, avec son icône dans le Dock, même sans internet.</p>
+            <p class="small-note">L'app du Dock et Safari ont chacun leur propre recueil. Ajoutez vos recettes dans l'app.</p>`
+        : html`<p style="margin:0 0 6px;line-height:1.5"><b>Sur ordinateur avec Chrome ou Edge</b> : cliquez sur l'icône d'installation
             à droite de la barre d'adresse (un petit écran avec une flèche), ou menu ⋮ ▸ <b>Installer La Cucina di Monica</b>.
             Elle s'ouvrira dans sa propre fenêtre, même sans internet.</p>`}
     </div>
