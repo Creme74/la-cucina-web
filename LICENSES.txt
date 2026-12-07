@@ -1,0 +1,9 @@
+La Cucina di Monica (version web) utilise :
+
+- Preact 10.29.8 — licence MIT — https://github.com/preactjs/preact
+  Copyright (c) 2015-present Jason Miller
+- htm 3.1.1 — licence Apache 2.0 — https://github.com/developit/htm
+  Copyright 2018 Google Inc.
+- Lucide (icônes, lucide-static 1.88.0) — licence ISC — https://lucide.dev
+  Copyright (c) 2026 Lucide Icons and Contributors
+  (certaines icônes dérivées de Feather, licence MIT, Copyright (c) 2013-2023 Cole Bemis)
