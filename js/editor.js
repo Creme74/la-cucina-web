@@ -164,7 +164,7 @@ function PhotoCropBox({ photo, crop, onCrop, side = 220 }) {
 const toLines = (list) => (list.length ? list : ['']).map((text) => ({ id: newID(), text }));
 const fromLines = (lines) => lines.map((l) => l.text.trim()).filter(Boolean);
 
-export function RecipeEditor({ recipe, isNew, categories, onSave, onCancel, onNewCategory, toast }) {
+export function RecipeEditor({ recipe, isNew, notice, categories, onSave, onCancel, onNewCategory, toast }) {
   const [draft, setDraft] = useState(() => ({
     ...recipe,
     ingredientLines: toLines(recipe.ingredients),
@@ -218,7 +218,7 @@ export function RecipeEditor({ recipe, isNew, categories, onSave, onCancel, onNe
         onChange=${(v) => set({ [key]: v })} />
     </div></div>`;
 
-  return html`<${Sheet} title=${isNew ? 'Nouvelle recette' : 'Modifier la recette'} onClose=${onCancel}
+  return html`<${Sheet} title=${isNew ? 'Nouvelle recette' : 'Modifier la recette'} subtitle=${notice} onClose=${onCancel}
     footer=${html`
       ${!canSave && !saving && html`<span class="grow">Donnez un nom à la recette pour pouvoir l'enregistrer.</span>`}
       <button class="btn" onClick=${onCancel}>Annuler</button>

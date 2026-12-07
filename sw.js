@@ -1,7 +1,7 @@
 // Garde l'app sur l'appareil pour qu'elle s'ouvre même sans internet.
 // Changer VERSION à chaque mise à jour : les appareils téléchargent alors la nouvelle version.
-const VERSION = 'cucina-web-1.0-1';
-const FILES = ['./', "css/app.css", "img/apple-touch-icon.png", "img/favicon.png", "img/icon-192.png", "img/moma.png", "index.html", "js/app.js", "js/db.js", "js/editor.js", "js/exchange.js", "js/icons.js", "js/images.js", "js/model.js", "js/print.js", "js/reorder.js", "js/scaler.js", "js/shopping.js", "js/ui.js", "js/vendor/hooks.module.js", "js/vendor/htm.module.js", "js/vendor/preact.module.js", "manifest.webmanifest"];
+const VERSION = 'cucina-web-1.1-1';
+const FILES = ['./', "css/app.css", "img/apple-touch-icon.png", "img/favicon.png", "img/icon-192.png", "img/moma.png", "index.html", "js/app.js", "js/db.js", "js/editor.js", "js/exchange.js", "js/icons.js", "js/images.js", "js/model.js", "js/print.js", "js/reorder.js", "js/scaler.js", "js/shopping.js", "js/textparser.js", "js/ui.js", "js/vendor/hooks.module.js", "js/vendor/htm.module.js", "js/vendor/preact.module.js", "manifest.webmanifest"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

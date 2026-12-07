@@ -16,16 +16,17 @@ import { scaleLine } from './scaler.js';
 import { fileText, readFileText, fileName, UnreadableFileError } from './exchange.js';
 import { squareThumbnail, canDisplay } from './images.js';
 import { useReorder, moved } from './reorder.js';
+import { recipeFromText } from './textparser.js';
 import { RecipeEditor, CategoryEditor } from './editor.js';
 import { ShoppingBuilder, ShoppingList, newShoppingItems, shareText } from './shopping.js';
 import { printRecipe, printShopping } from './print.js';
 
-const VERSION = '1.0';
+const VERSION = '1.1';
 
 // ---------- Barre latérale ----------
 
 function Sidebar({ section, onSection, categories, counts, favoritesCount, shoppingCount, onEditCategory, onNewCategory,
-  onReorderCategories, onImport, onShareSeveral, onSettings }) {
+  onReorderCategories, onImport, onPasteText, onShareSeveral, onSettings }) {
   const reorder = useReorder(categories.length, (from, to) => onReorderCategories(moved(categories, from, to)));
   const row = (id, label, icon, count, extra = '') => html`
     <button class="side-row ${section === id ? 'selected' : ''} ${extra}" onClick=${() => onSection(id)}>
@@ -57,6 +58,7 @@ function Sidebar({ section, onSection, categories, counts, favoritesCount, shopp
     </div>
     <div class="side-title">Échanger</div>
     <div class="side-footer">
+      <button class="side-row" onClick=${onPasteText}><${Icon} name="clipboard-paste" /><span class="name">Coller une recette…</span></button>
       <button class="side-row" onClick=${onImport}><${Icon} name="download" /><span class="name">Importer des recettes…</span></button>
       <button class="side-row" onClick=${onShareSeveral}><${Icon} name="share" /><span class="name">Partager des recettes…</span></button>
       <button class="side-row" onClick=${onSettings}><${Icon} name="settings" /><span class="name">Sauvegarde et réglages</span></button>
@@ -180,17 +182,18 @@ function RecipeDetail({ recipe, category, servings, onServings, scale, onScale, 
   </article>`;
 }
 
-function Welcome({ onNew, onImport, hasRecipes, onBack }) {
+function Welcome({ onNew, onImport, onPasteText, hasRecipes, onBack }) {
   return html`<div class="placeholder">
     <div>
       <button class="back-btn static" onClick=${onBack}><${Icon} name="chevron-left" /> Recettes</button>
       <${Icon} name="book-open" class="icon huge" />
       <div class="big">${hasRecipes ? 'Choisissez une recette' : 'Bienvenue dans La Cucina di Monica'}</div>
       ${hasRecipes ? html`<p>Sélectionnez une recette dans la liste pour l'afficher.</p>` : html`
-        <p>Le recueil est encore vide. Écrivez votre première recette, ou importez celles qu'on vous a envoyées
-          (fichiers « .cucina » de l'app Mac ou d'un autre appareil).</p>
+        <p>Le recueil est encore vide. Écrivez votre première recette, collez le texte d'une recette trouvée sur internet,
+          ou importez celles qu'on vous a envoyées (fichiers « .cucina » de l'app Mac ou d'un autre appareil).</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
           <button class="btn primary" onClick=${onNew}><${Icon} name="plus" /> Nouvelle recette</button>
+          <button class="btn" onClick=${onPasteText}><${Icon} name="clipboard-paste" /> Coller une recette…</button>
           <button class="btn" onClick=${onImport}><${Icon} name="download" /> Importer des recettes…</button>
         </div>`}
     </div>
@@ -261,6 +264,26 @@ function ShareSeveralSheet({ recipes, categories, categoryName, onShare, onCance
       <input type="checkbox" checked=${chosen.has(r.id)} onChange=${(e) => toggle(r.id, e.currentTarget.checked)} />
       <${Thumb} recipe=${r} /><span class="t">${r.title}</span></label>`)}
     ${recipes.length === 0 && html`<p>Le recueil est encore vide.</p>`}
+  <//>`;
+}
+
+// ---------- Coller le texte d'une recette ----------
+
+function PasteTextSheet({ onRead, onCancel }) {
+  const [text, setText] = useState('');
+  const apple = isAppleTouch();
+  return html`<${Sheet} title="Coller le texte d'une recette" onClose=${onCancel}
+    subtitle="Copiez toute la recette (titre, ingrédients, préparation) depuis une page web, un e-mail ou un document, et collez-la ci-dessous. L'app range le texte toute seule ; vous pourrez tout corriger ensuite."
+    footer=${html`<button class="btn" onClick=${onCancel}>Annuler</button>
+      <button class="btn primary" disabled=${text.trim().length < 10} onClick=${() => onRead(text)}>Ranger la recette</button>`}>
+    <textarea style="min-height:260px" value=${text} placeholder="Collez ici le texte de la recette…" aria-label="Texte de la recette"
+      onInput=${(e) => setText(e.currentTarget.value)}></textarea>
+    <p class="small-note">${apple
+      ? html`<b>Astuce :</b> pour une recette sur papier ou dans un livre, prenez-la en photo, ouvrez la photo et touchez
+          longuement le texte : choisissez « Tout sélectionner » puis « Copier », et collez-le ici. La photo de la recette
+          s'ajoute ensuite dans la fiche.`
+      : html`<b>Astuce :</b> sur une page web, sélectionnez la recette à la souris (du titre jusqu'à la fin de la préparation),
+          copiez-la (Ctrl+C) puis collez-la ici (Ctrl+V). La photo de la recette s'ajoute ensuite dans la fiche.`}</p>
   <//>`;
 }
 
@@ -554,6 +577,19 @@ function App() {
     }
   };
 
+  const readPastedText = (text) => {
+    const parsed = recipeFromText(text);
+    const fallback = section.startsWith('cat:') ? section.slice(4) : (categories.find((c) => c.key === 'plats') || categories[0])?.key || 'plats';
+    const key = categoryKeyForImport(categories, parsed.categoryKey, parsed.categoryName) || fallback;
+    const recipe = {
+      ...emptyRecipe(key), title: parsed.title, origin: parsed.origin, servings: clampServings(parsed.servings ?? 4),
+      prepMinutes: parsed.prepMinutes ?? 0, cookMinutes: parsed.cookMinutes ?? 0,
+      ingredients: parsed.ingredients, steps: parsed.steps, notes: parsed.notes.join('\n'),
+    };
+    setModal({ type: 'editor', recipe, isNew: true,
+      notice: 'Recette lue dans le texte collé. Relisez bien le titre, les ingrédients et les étapes : la mise en page a pu mélanger quelques lignes.' });
+  };
+
   // ----- Liste de courses -----
 
   const addShopping = async (items) => {
@@ -656,12 +692,13 @@ function App() {
       onPrint=${(target) => setModal({ type: 'print', recipe: selected, servings: target })}
       onBack=${() => setShowMain(false)} />`;
   } else {
-    main = html`<${Welcome} hasRecipes=${recipes.length > 0} onNew=${newRecipe} onImport=${pickImport} onBack=${() => setShowMain(false)} />`;
+    main = html`<${Welcome} hasRecipes=${recipes.length > 0} onNew=${newRecipe} onImport=${pickImport}
+      onPasteText=${() => setModal({ type: 'pasteText' })} onBack=${() => setShowMain(false)} />`;
   }
 
   let sheet = null;
   if (modal?.type === 'editor') {
-    sheet = html`<${RecipeEditor} recipe=${modal.recipe} isNew=${modal.isNew} categories=${categories} toast=${toast}
+    sheet = html`<${RecipeEditor} recipe=${modal.recipe} isNew=${modal.isNew} notice=${modal.notice} categories=${categories} toast=${toast}
       onSave=${saveRecipe} onCancel=${() => setModal(null)} onNewCategory=${askNewCategory} />
       ${modal.sub === 'newCategory' && html`<${CategoryEditor} categories=${categories}
         onCancel=${() => { categoryResolver.current?.(null); setModal((m) => ({ ...m, sub: null })); }}
@@ -697,6 +734,8 @@ function App() {
         const name = list.length === 1 ? fileName(list[0].title, 'cucina') : `${list.length} recettes de La Cucina.cucina`;
         if ((await shareRecipes(list, name, 'Recettes de La Cucina di Monica')) !== 'cancelled') setModal(null);
       }} />`;
+  } else if (modal?.type === 'pasteText') {
+    sheet = html`<${PasteTextSheet} onRead=${readPastedText} onCancel=${() => setModal(null)} />`;
   } else if (modal?.type === 'settings') {
     sheet = html`<${SettingsSheet} recipeCount=${recipes.length} lastBackup=${lastBackup} persisted=${persisted}
       onBackup=${backup} onImport=${() => { setModal(null); pickImport(); }} onClose=${() => setModal(null)} />`;
@@ -717,6 +756,7 @@ function App() {
       onEditCategory=${(category) => { setMenuOpen(false); setModal({ type: 'category', category }); }}
       onNewCategory=${() => { setMenuOpen(false); setModal({ type: 'category', category: null }); }}
       onReorderCategories=${reorderCategories} onImport=${pickImport}
+      onPasteText=${() => { setMenuOpen(false); setModal({ type: 'pasteText' }); }}
       onShareSeveral=${() => { setMenuOpen(false); setModal({ type: 'shareSeveral' }); }}
       onSettings=${() => { setMenuOpen(false); setModal({ type: 'settings' }); }} />
     ${menuOpen && html`<div class="scrim" onClick=${() => setMenuOpen(false)}></div>`}

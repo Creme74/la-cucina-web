@@ -21,7 +21,10 @@ Chacun garde **son propre recueil** sur son appareil ; on s'échange les recette
 - Import / partage de fichiers `.cucina` (une recette, plusieurs, ou tout le recueil en sauvegarde).
 - Hors ligne et « sur l'écran d'accueil » (application web installable).
 
-Pas encore : l'import depuis un site internet, un PDF ou une photo, et « Coller le texte d'une recette ».
+- « Coller une recette » : le texte copié d'une page web, d'un e-mail ou d'une photo (texte en direct sur iPad) est rangé
+  tout seul en recette (`js/textparser.js`, copie fidèle de `RecipeTextParser.swift`, mêmes résultats sur 17 textes de test).
+
+Pas encore : l'import direct depuis l'adresse d'un site internet (il faudrait un petit relais en ligne) et depuis un PDF.
 
 ## Où sont les recettes ?
 Dans le navigateur de l'appareil (IndexedDB), rien n'est envoyé ailleurs. L'app demande au navigateur
@@ -36,7 +39,7 @@ reste conseillée. Sur iPad/iPhone, l'app de l'écran d'accueil et Safari ont ch
   (et ajouter à `FILES` tout nouveau fichier).
 - Fichiers : `js/scaler.js` (recalcul, copie de `QuantityScaler.swift`), `js/model.js` (catégories, règles
   communes), `js/exchange.js` (format `.cucina`), `js/db.js` (stockage), `js/app.js` (écrans), `js/editor.js`,
-  `js/shopping.js`, `js/print.js`.
+  `js/shopping.js`, `js/print.js`, `js/textparser.js`.
 
 ## Essayer sur son ordinateur
 ```
